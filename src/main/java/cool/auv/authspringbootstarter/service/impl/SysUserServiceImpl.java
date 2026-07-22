@@ -12,7 +12,7 @@ import cool.auv.authspringbootstarter.vm.*;
 import cool.auv.authspringbootstarter.vm.request.SysUserRequest;
 import cool.auv.codegeneratorjpa.core.base.AbstractAutoService;
 import cool.auv.codegeneratorjpa.core.base.BaseAutoMapstruct;
-import cool.auv.codegeneratorjpa.core.base.BaseRepository;
+import cool.auv.authspringbootstarter.repository.SysUserRepository;
 import cool.auv.codegeneratorjpa.core.base.CustomServiceMarker;
 import cool.auv.codegeneratorjpa.core.exception.AppException;
 import jakarta.persistence.EntityManager;
@@ -21,7 +21,6 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Lazy;
-import org.springframework.data.domain.Example;
 import org.springframework.security.authentication.AuthenticationServiceException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -45,7 +44,7 @@ public class SysUserServiceImpl extends AbstractAutoService<SysUser, Long, SysUs
     private BaseAutoMapstruct<SysRole, SysRoleVM> baseSysRoleMapstruct;
 
     @Autowired
-    private BaseRepository<SysUser, Long> baseSysUserRepository;
+    private SysUserRepository sysUserRepository;
 
     @Value("${app.reset-password:123456}")
     private String resetPassword;
@@ -56,7 +55,7 @@ public class SysUserServiceImpl extends AbstractAutoService<SysUser, Long, SysUs
         String username = loginVM.getUsername();
         String password = loginVM.getPassword();
 
-        SysUser user = baseSysUserRepository.findOne(Example.of(new SysUser().setUsername(username)))
+        SysUser user = crud.findOne((root, query, cb) -> cb.equal(root.get("username"), username))
                 .orElseThrow(() -> new UsernameNotFoundException("User not found: " + username));
 
         if (!passwordEncoder.matches(password, user.getPassword())) {
@@ -104,13 +103,13 @@ public class SysUserServiceImpl extends AbstractAutoService<SysUser, Long, SysUs
     @Transactional(readOnly = true)
     @Override
     public Optional<Set<SysRoleVM>> getRole(Long userId) {
-        return baseSysUserRepository.findById(userId).map(user -> user.getRoleSet().stream().map(baseSysRoleMapstruct::entityToVM).collect(Collectors.toSet()));
+        return crud.findById(userId).map(user -> user.getRoleSet().stream().map(baseSysRoleMapstruct::entityToVM).collect(Collectors.toSet()));
     }
 
     @Override
     @Transactional(readOnly = true)
     public SysUser loadUserWithAuthorities(Long userId) {
-        SysUser sysUser = baseSysUserRepository.findById(userId)
+        SysUser sysUser = crud.findById(userId)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
         sysUser.getAllPermission(); // 触发懒加载，加载所有权限和角色
         return sysUser;
@@ -125,7 +124,7 @@ public class SysUserServiceImpl extends AbstractAutoService<SysUser, Long, SysUs
                 .orElseThrow(() -> new AppException("获取当前登录用户失败"));
 
         // 重新查询用户以获取完整的权限实体对象
-        SysUser currentUser = baseSysUserRepository.findById(userId)
+        SysUser currentUser = crud.findById(userId)
                 .orElseThrow(() -> new AppException("用户不存在"));
 
         // 构建树状结构
@@ -151,7 +150,7 @@ public class SysUserServiceImpl extends AbstractAutoService<SysUser, Long, SysUs
                 .orElseThrow(() -> new AppException("获取当前登录用户失败"));
 
         // 重新查询用户以获取完整的权限实体对象
-        SysUser currentUser = baseSysUserRepository.findById(userId)
+        SysUser currentUser = crud.findById(userId)
                 .orElseThrow(() -> new AppException("用户不存在"));
 
         // 获取所有权限并筛选出菜单类型
@@ -224,13 +223,14 @@ public class SysUserServiceImpl extends AbstractAutoService<SysUser, Long, SysUs
             sysUser.setPassword(passwordEncoder.encode(resetPassword));
         }
 
-        baseSysUserRepository.save(sysUser);
+        // TODO Relatic entity-save: this assembled entity may contain relations; keep the explicit repository until those semantics are analyzed.
+        sysUserRepository.save(sysUser);
     }
 
     @Override
     @Transactional
     public void update(SysUserUpdateVM sysUserVM) {
-        baseSysUserRepository.findById(sysUserVM.getId()).ifPresent(sysUser -> {
+        crud.findById(sysUserVM.getId()).ifPresent(sysUser -> {
             // 只在提供新密码时更新
             if (StringUtils.isNotEmpty(sysUserVM.getPassword())) {
                 sysUser.setPassword(passwordEncoder.encode(sysUserVM.getPassword()));
@@ -242,9 +242,8 @@ public class SysUserServiceImpl extends AbstractAutoService<SysUser, Long, SysUs
     @Override
     @Transactional
     public void resetPassword(Long userId) {
-        baseSysUserRepository.findById(userId).ifPresent(sysUser -> {
+        crud.findById(userId).ifPresent(sysUser -> {
             sysUser.setPassword(passwordEncoder.encode(resetPassword));
-            baseSysUserRepository.save(sysUser);
         });
     }
 
@@ -257,7 +256,7 @@ public class SysUserServiceImpl extends AbstractAutoService<SysUser, Long, SysUs
                 .orElseThrow(() -> new AppException("当前用户信息获取失败"));
 
         // 查询用户实体
-        SysUser sysUser = baseSysUserRepository.findById(userId)
+        SysUser sysUser = crud.findById(userId)
                 .orElseThrow(() -> new AppException("用户不存在"));
 
         if (!passwordEncoder.matches(oldPassword, sysUser.getPassword())) {
@@ -265,7 +264,6 @@ public class SysUserServiceImpl extends AbstractAutoService<SysUser, Long, SysUs
         }
 
         sysUser.setPassword(passwordEncoder.encode(newPassword));
-        baseSysUserRepository.save(sysUser);
     }
 
     @Override
@@ -277,7 +275,7 @@ public class SysUserServiceImpl extends AbstractAutoService<SysUser, Long, SysUs
                 .orElseThrow(() -> new AppException("获取当前登录用户失败"));
 
         // 重新查询用户以获取完整的角色实体对象
-        return baseSysUserRepository.findById(userId)
+        return crud.findById(userId)
                 .map(user -> user.getRoleSet().stream()
                         .map(baseSysRoleMapstruct::entityToVM)
                         .collect(Collectors.toSet()));

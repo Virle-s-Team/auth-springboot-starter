@@ -5,8 +5,6 @@ auto-processor:
     package-name: cool.auv.authspringbootstarter.vm
   request:
     package-name: cool.auv.authspringbootstarter.vm.request
-  repository:
-    package-name: cool.auv.authspringbootstarter.repository
   mapstruct:
     package-name: cool.auv.authspringbootstarter.mapstruct
   service:
