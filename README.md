@@ -32,7 +32,7 @@
 <dependency>
     <groupId>cool.auv</groupId>
     <artifactId>auth-spring-boot-starter</artifactId>
-    <version>0.0.1-SNAPSHOT</version> <!-- 请使用最新版本 -->
+    <version>0.0.3-SNAPSHOT</version> <!-- 请使用最新版本 -->
 </dependency>
 ```
 **重要**：本 Starter 已经为您配置好了 `maven-compiler-plugin` 和所有必需的注解处理器（包括 `code-generator-jpa` 和 `mapstruct`）。您**无需**再手动添加 `annotationProcessorPaths`。

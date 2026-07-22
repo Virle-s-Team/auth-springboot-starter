@@ -121,7 +121,7 @@ unzip demo.zip && cd demo
         <dependency>
             <groupId>cool.auv</groupId>
             <artifactId>auth-spring-boot-starter</artifactId>
-            <version>0.0.1-SNAPSHOT</version>
+            <version>0.0.3-SNAPSHOT</version>
         </dependency>
 
         <!-- MySQL 驱动 -->
@@ -146,7 +146,7 @@ unzip demo.zip && cd demo
                         <path>
                             <groupId>cool.auv</groupId>
                             <artifactId>code-generator-jpa</artifactId>
-                            <version>0.0.1-SNAPSHOT</version>
+                            <version>0.0.3-SNAPSHOT</version>
                         </path>
                     </annotationProcessorPaths>
                 </configuration>
