@@ -121,7 +121,7 @@ unzip demo.zip && cd demo
         <dependency>
             <groupId>cool.auv</groupId>
             <artifactId>auth-spring-boot-starter</artifactId>
-            <version>0.0.3-SNAPSHOT</version>
+            <version>0.0.4-SNAPSHOT</version>
         </dependency>
 
         <!-- MySQL 驱动 -->
@@ -146,7 +146,7 @@ unzip demo.zip && cd demo
                         <path>
                             <groupId>cool.auv</groupId>
                             <artifactId>code-generator-jpa</artifactId>
-                            <version>0.0.3-SNAPSHOT</version>
+                            <version>0.0.4-SNAPSHOT</version>
                         </path>
                     </annotationProcessorPaths>
                 </configuration>
@@ -225,8 +225,6 @@ auto-processor:
     package-name: com.example.demo.vm
   request:
     package-name: com.example.demo.vm.request
-  repository:
-    package-name: com.example.demo.repository
   mapstruct:
     package-name: com.example.demo.mapstruct
   service:
@@ -318,13 +316,11 @@ target/generated-sources/annotations/
     ├── controller/
     │   └── BaseProductController.java    # REST API
     ├── service/
-    │   ├── BaseService.java             # 服务接口
+    │   ├── BaseProductService.java             # 服务接口
     │   └── impl/
     │       └── BaseProductServiceImpl.java
-    ├── repository/
-    │   └── ProductRepository.java        # JPA Repository
     └── mapstruct/
-        └── ProductMapper.java            # 对象映射
+        └── BaseProductMapstruct.java            # 对象映射
 ```
 
 ### 生成的 API 端点
@@ -495,7 +491,6 @@ public class Product extends BaseEntity {
 | `controller.package-name` | 生成 Controller 的包 | `com.example.demo.controller` |
 | `service.package-name` | 生成 Service 的包 | `com.example.demo.service` |
 | `service.impl-package-name` | 生成 Service 实现的包 | `com.example.demo.service.impl` |
-| `repository.package-name` | 生成 Repository 的包 | `com.example.demo.repository` |
 | `mapstruct.package-name` | 生成 Mapper 的包 | `com.example.demo.mapstruct` |
 | `request.package-name` | 生成 Request 的包 | `com.example.demo.vm.request` |
 

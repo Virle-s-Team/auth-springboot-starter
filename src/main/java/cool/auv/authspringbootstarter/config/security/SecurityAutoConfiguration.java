@@ -10,7 +10,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
-import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.annotation.web.configurers.LogoutConfigurer;
@@ -25,7 +24,6 @@ import java.util.stream.Stream;
 @Configuration
 @ConditionalOnClass(SecurityFilterChain.class)
 @ComponentScan(basePackages = "cool.auv.authspringbootstarter")
-@EnableJpaRepositories(basePackages = "cool.auv.authspringbootstarter.repository")
 @EntityScan(basePackages = "cool.auv.authspringbootstarter.entity")
 @EnableConfigurationProperties(SecurityProperties.class)
 public class SecurityAutoConfiguration {

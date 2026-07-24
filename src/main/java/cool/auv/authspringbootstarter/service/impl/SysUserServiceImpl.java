@@ -1,5 +1,8 @@
 package cool.auv.authspringbootstarter.service.impl;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import cool.auv.authspringbootstarter.config.security.jwt.TokenProvider;
 import cool.auv.authspringbootstarter.constant.AuthoritiesConstants;
 import cool.auv.authspringbootstarter.entity.SysPermission;
@@ -12,7 +15,6 @@ import cool.auv.authspringbootstarter.vm.*;
 import cool.auv.authspringbootstarter.vm.request.SysUserRequest;
 import cool.auv.codegeneratorjpa.core.base.AbstractAutoService;
 import cool.auv.codegeneratorjpa.core.base.BaseAutoMapstruct;
-import cool.auv.authspringbootstarter.repository.SysUserRepository;
 import cool.auv.codegeneratorjpa.core.base.CustomServiceMarker;
 import cool.auv.codegeneratorjpa.core.exception.AppException;
 import jakarta.persistence.EntityManager;
@@ -41,10 +43,10 @@ public class SysUserServiceImpl extends AbstractAutoService<SysUser, Long, SysUs
     private TokenProvider tokenProvider;
 
     @Autowired
-    private BaseAutoMapstruct<SysRole, SysRoleVM> baseSysRoleMapstruct;
+    private ObjectMapper objectMapper;
 
     @Autowired
-    private SysUserRepository sysUserRepository;
+    private BaseAutoMapstruct<SysRole, SysRoleVM> baseSysRoleMapstruct;
 
     @Value("${app.reset-password:123456}")
     private String resetPassword;
@@ -215,16 +217,15 @@ public class SysUserServiceImpl extends AbstractAutoService<SysUser, Long, SysUs
     @Override
     @Transactional
     public void save(SysUserUpdateVM sysUserVM) {
-        SysUser sysUser = mapstruct.vmToEntity(sysUserVM);
+        Map<String, Object> data = objectMapper.convertValue(
+                sysUserVM, new TypeReference<Map<String, Object>>() {});
 
-        if (StringUtils.isNotEmpty(sysUser.getPassword())) {
-            sysUser.setPassword(passwordEncoder.encode(sysUser.getPassword()));
-        } else {
-            sysUser.setPassword(passwordEncoder.encode(resetPassword));
-        }
+        String password = StringUtils.isNotEmpty(sysUserVM.getPassword())
+                ? sysUserVM.getPassword()
+                : resetPassword;
+        data.put("password", passwordEncoder.encode(password));
 
-        // TODO Relatic entity-save: this assembled entity may contain relations; keep the explicit repository until those semantics are analyzed.
-        sysUserRepository.save(sysUser);
+        crud.save(data);
     }
 
     @Override

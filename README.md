@@ -3,7 +3,7 @@
 这是一个功能强大的 Spring Boot Starter，旨在为您的新项目提供**双重加速**：
 
 1.  **开箱即用的认证授权**：集成了完整的用户、角色、权限管理功能，基于 JWT 和 Spring Security，即插即用。
-2.  **内建业务代码生成器**：无缝集成了 `code-generator-jpa`。您只需为一个新的 JPA 实体（如“商品”、“订单”）添加一个注解，即可在编译时自动生成全套生产级的后端代码 (Controller, Service, Repository)。
+2.  **内建业务代码生成器**：无缝集成了 `code-generator-jpa`。您只需为一个新的 JPA 实体（如“商品”、“订单”）添加一个注解，即可在编译时自动生成全套生产级的后端代码 (Controller, Service, MapStruct)。
 
 使用本 Starter，您不仅能省去搭建权限系统的重复工作，更能极大地提升业务功能的开发效率。
 
@@ -20,7 +20,7 @@
     *   **零配置代码生成**：为任意 JPA 实体添加 `@AutoEntity` 注解，自动生成 CRUD 后端代码。
     *   **约定优于配置**：只需提供 `Entity`, `VM`, `Request` 三个核心类，其余自动搞定。
     *   **高度可定制**：可通过 `generator.yml` 自定义生成代码的包路径和基类。
-    *   **无缝集成**：您无需关心注解处理器的配置，本 Starter 已全部为您处理好。
+    *   **依赖集成**：Starter 会传递 codeGenerator 的普通依赖；业务项目仍需显式注册注解处理器。
 
 ## 快速开始
 
@@ -32,10 +32,10 @@
 <dependency>
     <groupId>cool.auv</groupId>
     <artifactId>auth-spring-boot-starter</artifactId>
-    <version>0.0.3-SNAPSHOT</version> <!-- 请使用最新版本 -->
+    <version>0.0.4-SNAPSHOT</version> <!-- 请使用最新版本 -->
 </dependency>
 ```
-**重要**：本 Starter 已经为您配置好了 `maven-compiler-plugin` 和所有必需的注解处理器（包括 `code-generator-jpa` 和 `mapstruct`）。您**无需**再手动添加 `annotationProcessorPaths`。
+**重要**：Starter 会传递 `code-generator-jpa` 的普通依赖，但 Maven 插件配置不会随依赖传递。业务项目必须显式配置 `maven-compiler-plugin.annotationProcessorPaths`，可直接参考 `QUICKSTART.md`。
 
 ### 第2步：配置数据库和JWT
 
