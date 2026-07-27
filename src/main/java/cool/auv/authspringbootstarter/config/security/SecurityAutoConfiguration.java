@@ -4,7 +4,7 @@ import cool.auv.authspringbootstarter.config.TenantIdFilter;
 import cool.auv.authspringbootstarter.config.security.jwt.JWTFilter;
 import cool.auv.authspringbootstarter.config.security.jwt.TokenProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
-import org.springframework.boot.autoconfigure.domain.EntityScan;
+import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
