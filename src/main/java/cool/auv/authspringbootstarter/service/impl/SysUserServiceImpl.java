@@ -89,13 +89,15 @@ public class SysUserServiceImpl extends AbstractAutoService<SysUser, Long, SysUs
     }
 
     @Override
+    @Transactional
     public void assignPermissionToRole(Long userId, Long permissionId) {
         SysUser user = entityManager.getReference(SysUser.class, userId);
         SysPermission permission = entityManager.getReference(SysPermission.class, permissionId);
-        user.getPermissionSet().remove(permission);
+        user.getPermissionSet().add(permission);
     }
 
     @Override
+    @Transactional
     public void removePermissionFromRole(Long userId, Long permissionId) {
         SysUser user = entityManager.getReference(SysUser.class, userId);
         SysPermission permission = entityManager.getReference(SysPermission.class, permissionId);

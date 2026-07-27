@@ -59,7 +59,7 @@ public class SimpleUser implements UserDetails {
 
         // 用户直接权限
         sysUser.getPermissionSet().forEach(p -> {
-            if (p.getPermission() != null) {
+            if (!Boolean.FALSE.equals(p.getStatus()) && p.getPermission() != null) {
                 allPermissions.add(p.getPermission());
             }
         });
@@ -72,7 +72,7 @@ public class SimpleUser implements UserDetails {
             }
             // 在事务内访问 role.getPermissionSet()
             role.getPermissionSet().forEach(p -> {
-                if (p.getPermission() != null) {
+                if (!Boolean.FALSE.equals(p.getStatus()) && p.getPermission() != null) {
                     allPermissions.add(p.getPermission());
                 }
             });

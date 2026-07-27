@@ -1,9 +1,11 @@
 package cool.auv.authspringbootstarter.controller;
 
 import cool.auv.authspringbootstarter.security.principal.SimpleUser;
+import cool.auv.authspringbootstarter.service.CurrentUserRouteService;
 import cool.auv.authspringbootstarter.service.SysUserService;
 import cool.auv.authspringbootstarter.utils.SecurityContextUtil;
 import cool.auv.authspringbootstarter.vm.MenuVM;
+import cool.auv.authspringbootstarter.vm.RouteListVM;
 import cool.auv.codegeneratorjpa.core.exception.AppException;
 import cool.auv.codegeneratorjpa.core.utils.ResponseUtil;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,6 +22,9 @@ public class CurrentUserController {
 
     @Autowired
     private SysUserService sysUserService;
+
+    @Autowired
+    private CurrentUserRouteService currentUserRouteService;
 
     /**
      * 获取当前用户角色标识列表
@@ -51,6 +56,14 @@ public class CurrentUserController {
     public ResponseEntity<Set<MenuVM>> getMenus() {
         Optional<Set<MenuVM>> menus = sysUserService.getCurrentUserMenu();
         return ResponseUtil.wrapOrNotFound(menus);
+    }
+
+    /**
+     * 获取当前用户可注册的后台动态路由。
+     */
+    @GetMapping("/routes")
+    public ResponseEntity<RouteListVM> getRoutes() {
+        return ResponseEntity.ok(currentUserRouteService.getCurrentUserRoutes());
     }
 
     public record UpdatePasswordRequest(String oldPassword, String newPassword) {
