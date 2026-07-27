@@ -33,6 +33,7 @@ import java.util.stream.Collectors;
 @AutoEntity(
         basePath = "/api/v1/sys-user",
         docTag = "用户管理",
+        permissionPrefix = "sys-user",
         enableMapperAnnotation = false
 )
 public class SysUser extends TenantBaseEntity implements Serializable {

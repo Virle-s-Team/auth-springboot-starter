@@ -4,6 +4,7 @@ import cool.auv.codegeneratorjpa.core.exception.AppException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
@@ -30,7 +31,7 @@ public class SecurityGlobalExceptionHandler implements AuthenticationEntryPoint,
     public ResponseEntity<String> appExceptionHandler(AuthenticationException e) {
         log.error("系统发生AuthenticationException异常。", e);
         String message = e.getMessage();
-        return ResponseEntity.badRequest().body(message);
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(message);
     }
 
     @Override
@@ -40,6 +41,7 @@ public class SecurityGlobalExceptionHandler implements AuthenticationEntryPoint,
     }
 
     @Override
+    @ExceptionHandler(AccessDeniedException.class)
     public void handle(HttpServletRequest request, HttpServletResponse response, AccessDeniedException e) {
         log.error("Spring Security AccessDeniedException。", e);
         HttpResponseWriter.sendError(response, HttpServletResponse.SC_FORBIDDEN, "AccessDenied");

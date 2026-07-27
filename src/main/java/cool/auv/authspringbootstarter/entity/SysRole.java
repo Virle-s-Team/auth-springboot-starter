@@ -22,7 +22,12 @@ import java.util.Set;
 @Accessors(chain = true)
 @Entity
 @Table(name = "sys_role")
-@AutoEntity(basePath = "/api/v1/sys-role", docTag = "角色管理", enableMapperAnnotation = false)
+@AutoEntity(
+        basePath = "/api/v1/sys-role",
+        docTag = "角色管理",
+        permissionPrefix = "sys-role",
+        enableMapperAnnotation = false
+)
 public class SysRole extends TenantBaseEntity {
 
     private static final long serialVersionUID = 1L;
