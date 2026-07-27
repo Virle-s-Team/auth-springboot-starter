@@ -5,7 +5,7 @@ import cool.auv.authspringbootstarter.service.CurrentUserRouteService;
 import cool.auv.authspringbootstarter.service.SysUserService;
 import cool.auv.authspringbootstarter.utils.SecurityContextUtil;
 import cool.auv.authspringbootstarter.vm.MenuVM;
-import cool.auv.authspringbootstarter.vm.RouteListVM;
+import cool.auv.authspringbootstarter.vm.RouteVM;
 import cool.auv.codegeneratorjpa.core.exception.AppException;
 import cool.auv.codegeneratorjpa.core.utils.ResponseUtil;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,6 +13,7 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -62,7 +63,7 @@ public class CurrentUserController {
      * 获取当前用户可注册的后台动态路由。
      */
     @GetMapping("/routes")
-    public ResponseEntity<RouteListVM> getRoutes() {
+    public ResponseEntity<List<RouteVM>> getRoutes() {
         return ResponseEntity.ok(currentUserRouteService.getCurrentUserRoutes());
     }
 

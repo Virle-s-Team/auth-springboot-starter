@@ -4,7 +4,6 @@ import cool.auv.authspringbootstarter.entity.SysPermission;
 import cool.auv.authspringbootstarter.entity.SysUser;
 import cool.auv.authspringbootstarter.security.principal.SimpleUser;
 import cool.auv.authspringbootstarter.utils.SecurityContextUtil;
-import cool.auv.authspringbootstarter.vm.RouteListVM;
 import cool.auv.authspringbootstarter.vm.RouteVM;
 import cool.auv.codegeneratorjpa.core.exception.AppException;
 import org.springframework.beans.factory.annotation.Value;
@@ -50,7 +49,7 @@ public class CurrentUserRouteService {
      * 已授权节点的有效祖先目录。</p>
      */
     @Transactional(readOnly = true)
-    public RouteListVM getCurrentUserRoutes() {
+    public List<RouteVM> getCurrentUserRoutes() {
         SimpleUser principal = SecurityContextUtil.getCurrentUser()
                 .orElseThrow(() -> new AppException("用户未登录"));
         SysUser currentUser = sysUserService.loadUserWithAuthorities(principal.getUserId());
@@ -59,7 +58,7 @@ public class CurrentUserRouteService {
         return buildRoutes(grantedPermissions);
     }
 
-    RouteListVM buildRoutes(Set<SysPermission> grantedPermissions) {
+    List<RouteVM> buildRoutes(Set<SysPermission> grantedPermissions) {
         Map<Long, SysPermission> includedPermissions = new LinkedHashMap<>();
         Map<Long, String> routeAuthCodes = new LinkedHashMap<>();
         grantedPermissions.forEach(permission -> collectAuthorizedRoute(
@@ -82,7 +81,7 @@ public class CurrentUserRouteService {
                         .setIcon(routeGroupIcon))
                 .setChildren(rootRoutes);
 
-        return new RouteListVM().setData(List.of(routeGroup));
+        return List.of(routeGroup);
     }
 
     private boolean isRoutePermission(SysPermission permission) {

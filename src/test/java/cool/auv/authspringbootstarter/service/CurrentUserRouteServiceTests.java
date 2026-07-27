@@ -1,7 +1,6 @@
 package cool.auv.authspringbootstarter.service;
 
 import cool.auv.authspringbootstarter.entity.SysPermission;
-import cool.auv.authspringbootstarter.vm.RouteListVM;
 import cool.auv.authspringbootstarter.vm.RouteVM;
 import org.junit.jupiter.api.Test;
 
@@ -36,10 +35,10 @@ class CurrentUserRouteServiceTests {
                 .setParent(page)
                 .setPermission("allocation:add");
 
-        RouteListVM result = routeService.buildRoutes(new HashSet<>(Set.of(page, button)));
+        List<RouteVM> result = routeService.buildRoutes(new HashSet<>(Set.of(page, button)));
 
-        assertThat(result.getData()).hasSize(1);
-        RouteVM group = result.getData().getFirst();
+        assertThat(result).hasSize(1);
+        RouteVM group = result.getFirst();
         assertThat(group.getMeta().getTitle()).isEqualTo("管理系统");
         assertThat(group.getChildren()).hasSize(1);
 
@@ -64,9 +63,9 @@ class CurrentUserRouteServiceTests {
         SysPermission button = permission(2L, "删除", "BUTTON")
                 .setPermission("allocation:delete");
 
-        RouteListVM result = routeService.buildRoutes(Set.of(disabledPage, button));
+        List<RouteVM> result = routeService.buildRoutes(Set.of(disabledPage, button));
 
-        assertThat(result.getData().getFirst().getChildren()).isEmpty();
+        assertThat(result.getFirst().getChildren()).isEmpty();
     }
 
     @Test
@@ -83,7 +82,6 @@ class CurrentUserRouteServiceTests {
 
         RouteVM layoutRoute = routeService
                 .buildRoutes(Set.of(page, viewPermission))
-                .getData()
                 .getFirst()
                 .getChildren()
                 .getFirst();
@@ -134,7 +132,6 @@ class CurrentUserRouteServiceTests {
 
         List<RouteVM> routes = routeService
                 .buildRoutes(Set.of(later, earlier, sameSortLowerId))
-                .getData()
                 .getFirst()
                 .getChildren();
 
