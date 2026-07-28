@@ -18,8 +18,8 @@
                 </repository>
 
                 <repository>
-                    <id>github</id>
-                    <url>https://maven.pkg.github.com/Virle-s-Team/packages</url>
+                    <id>internal-github</id>
+                    <url>https://maven.pkg.github.com/virle-s-team/*</url>
                     <releases>
                         <enabled>true</enabled>
                     </releases>
@@ -32,6 +32,11 @@
     </profiles>
 
     <servers>
+        <server>
+            <id>internal-github</id>
+            <username>${env.GITHUB_ACTOR}</username>
+            <password>${env.PAT_READ_PACKAGE}</password>
+        </server>
         <server>
             <id>github</id>
             <username>${env.GITHUB_ACTOR}</username>
