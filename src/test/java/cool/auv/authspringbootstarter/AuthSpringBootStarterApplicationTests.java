@@ -5,6 +5,7 @@ import cool.auv.authspringbootstarter.config.security.PermissionInitializationPr
 import cool.auv.authspringbootstarter.entity.SysPermission;
 import cool.auv.authspringbootstarter.entity.SysRole;
 import cool.auv.authspringbootstarter.entity.SysUser;
+import cool.auv.authspringbootstarter.service.AdminAccountInitializer;
 import cool.auv.authspringbootstarter.service.AuthPermissionInitializer;
 import cool.auv.authspringbootstarter.service.SysUserService;
 import cool.auv.authspringbootstarter.vm.LoginVM;
@@ -16,6 +17,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -41,6 +43,9 @@ class AuthSpringBootStarterApplicationTests {
 
     @Autowired
     private AuthPermissionInitializer authPermissionInitializer;
+
+    @Autowired
+    private AdminAccountInitializer adminAccountInitializer;
 
     @Autowired
     private EntityManager entityManager;
@@ -114,6 +119,64 @@ class AuthSpringBootStarterApplicationTests {
         assertThat(userPage.getRenderMenu()).isTrue();
 
         authPermissionInitializer.initialize(Mode.VALIDATE);
+    }
+
+    @Test
+    @Transactional
+    void initializesAdminUserRoleAndAssignsAllPermissionsIdempotently() {
+        SysUser admin = entityManager.createQuery("""
+                        select user
+                        from SysUser user
+                        where user.username = 'admin'
+                        """, SysUser.class)
+                .getSingleResult();
+        String originalPassword = admin.getPassword();
+
+        SysPermission additionalPermission = new SysPermission()
+                .setTitle("Additional permission")
+                .setPermission("additional:view")
+                .setStatus(true);
+        entityManager.persist(additionalPermission);
+
+        adminAccountInitializer.initialize();
+        adminAccountInitializer.initialize();
+
+        SysRole adminRole = entityManager.createQuery("""
+                        select role
+                        from SysRole role
+                        where role.code = 'ADMIN'
+                        """, SysRole.class)
+                .getSingleResult();
+
+        assertThat(adminRole.getIsSuperAdmin()).isTrue();
+        assertThat(adminRole.getPermissionSet())
+                .extracting(SysPermission::getPermission)
+                .contains(
+                        "sys-user:view",
+                        "sys-role:view",
+                        "sys-permission:view",
+                        "additional:view");
+        assertThat(admin.getRoleSet())
+                .extracting(SysRole::getCode)
+                .containsExactly("ADMIN");
+        assertThat(admin.getPassword()).isEqualTo(originalPassword);
+        assertThat(new BCryptPasswordEncoder().matches("123456", admin.getPassword()))
+                .isTrue();
+
+        Long userCount = entityManager.createQuery("""
+                        select count(user)
+                        from SysUser user
+                        where user.username = 'admin'
+                        """, Long.class)
+                .getSingleResult();
+        Long roleCount = entityManager.createQuery("""
+                        select count(role)
+                        from SysRole role
+                        where role.code = 'ADMIN'
+                        """, Long.class)
+                .getSingleResult();
+        assertThat(userCount).isOne();
+        assertThat(roleCount).isOne();
     }
 
     @Test

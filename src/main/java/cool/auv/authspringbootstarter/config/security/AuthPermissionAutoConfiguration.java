@@ -1,5 +1,6 @@
 package cool.auv.authspringbootstarter.config.security;
 
+import cool.auv.authspringbootstarter.service.AdminAccountInitializer;
 import cool.auv.authspringbootstarter.service.AuthPermissionInitializer;
 import cool.auv.authspringbootstarter.service.PermissionManifestLoader;
 import jakarta.persistence.EntityManager;
@@ -7,6 +8,7 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import tools.jackson.databind.ObjectMapper;
@@ -16,7 +18,10 @@ import tools.jackson.databind.ObjectMapper;
  */
 @AutoConfiguration
 @ConditionalOnClass(EntityManager.class)
-@EnableConfigurationProperties(PermissionInitializationProperties.class)
+@EnableConfigurationProperties({
+        PermissionInitializationProperties.class,
+        AdminBootstrapProperties.class
+})
 public class AuthPermissionAutoConfiguration {
 
     @Bean
@@ -34,9 +39,22 @@ public class AuthPermissionAutoConfiguration {
     }
 
     @Bean
+    @ConditionalOnMissingBean
+    public AdminAccountInitializer adminAccountInitializer(
+            EntityManager entityManager,
+            AdminBootstrapProperties properties,
+            @Value("${app.default-tenantId:default-tenant}") String tenantId) {
+        return new AdminAccountInitializer(entityManager, properties, tenantId);
+    }
+
+    @Bean
     public ApplicationRunner authPermissionApplicationRunner(
             AuthPermissionInitializer initializer,
-            PermissionInitializationProperties properties) {
-        return args -> initializer.initialize(properties.effectiveMode());
+            PermissionInitializationProperties properties,
+            AdminAccountInitializer adminAccountInitializer) {
+        return args -> {
+            initializer.initialize(properties.effectiveMode());
+            adminAccountInitializer.initialize();
+        };
     }
 }
