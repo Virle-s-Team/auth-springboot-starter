@@ -1,163 +1,184 @@
 package cool.auv.authspringbootstarter.service;
 
+import cool.auv.authspringbootstarter.config.security.PermissionInitializationProperties.Mode;
 import cool.auv.authspringbootstarter.entity.SysPermission;
 import jakarta.persistence.EntityManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /**
- * 幂等创建 auth starter 自身的菜单和 CRUD 权限。
- *
- * <p>已有权限会被复用，只补充空字段，不覆盖宿主项目对标题、图标、路由等字段的定制。</p>
+ * 根据编译期权限清单校验或同步菜单和 CRUD 权限。
  */
 public class AuthPermissionInitializer {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(AuthPermissionInitializer.class);
+    private static final Logger LOGGER =
+            LoggerFactory.getLogger(AuthPermissionInitializer.class);
 
     private static final String DIRECTORY = "DIRECTORY";
     private static final String MENU = "MENU";
     private static final String BUTTON = "BUTTON";
 
-    private static final List<FeaturePermission> FEATURES = List.of(
-            new FeaturePermission(
-                    "用户管理",
-                    "SysUser",
-                    "/sys-user",
-                    "management/sysUser/index.vue",
-                    "sys-user",
-                    "i-heroicons-solid:user",
-                    10
-            ),
-            new FeaturePermission(
-                    "角色管理",
-                    "SysRole",
-                    "/sys-role",
-                    "management/sysRole/index.vue",
-                    "sys-role",
-                    "i-heroicons-solid:key",
-                    20
-            ),
-            new FeaturePermission(
-                    "权限管理",
-                    "SysPermission",
-                    "/sys-permission",
-                    "management/sysPermission/index.vue",
-                    "sys-permission",
-                    "i-heroicons-solid:shield-check",
-                    30
-            )
-    );
-
     private final EntityManager entityManager;
+    private final PermissionManifestLoader manifestLoader;
 
-    public AuthPermissionInitializer(EntityManager entityManager) {
+    public AuthPermissionInitializer(
+            EntityManager entityManager,
+            PermissionManifestLoader manifestLoader) {
         this.entityManager = entityManager;
+        this.manifestLoader = manifestLoader;
+    }
+
+    @Transactional
+    public void initialize() {
+        initialize(Mode.SYNC);
     }
 
     /**
-     * 创建系统管理目录以及用户、角色、权限管理所需的 view/add/edit/delete 权限。
+     * 按配置模式处理当前应用及所有依赖提供的权限清单。
      */
     @Transactional
-    public void initialize() {
-        int before = countStarterPermissions();
-        SysPermission systemDirectory = getOrCreateSystemDirectory();
-
-        for (FeaturePermission feature : FEATURES) {
-            SysPermission page = getOrCreatePermission(
-                    feature.prefix() + ":view",
-                    permission -> applyPageDefaults(permission, feature, systemDirectory));
-            createOperationPermission(feature, page, "add", "新增", 10);
-            createOperationPermission(feature, page, "edit", "编辑", 20);
-            createOperationPermission(feature, page, "delete", "删除", 30);
+    public void initialize(Mode mode) {
+        if (mode == Mode.DISABLED) {
+            return;
         }
 
+        List<ManagedResourceManifest> manifests = manifestLoader.load();
+        if (mode == Mode.VALIDATE) {
+            validateExistingPermissions(manifests);
+            LOGGER.info("已通过 {} 个管理资源的权限清单校验", manifests.size());
+            return;
+        }
+
+        int created = 0;
+        for (ManagedResourceManifest manifest : manifests) {
+            created += synchronize(manifest);
+        }
         entityManager.flush();
-        int created = countStarterPermissions() - before;
-        if (created > 0) {
-            LOGGER.info("已自动创建 {} 个 auth 权限节点，系统管理目录已就绪", created);
-        }
+        LOGGER.info(
+                "已同步 {} 个管理资源权限清单，新建 {} 个菜单/权限节点",
+                manifests.size(),
+                created);
     }
 
-    private SysPermission getOrCreateSystemDirectory() {
-        List<SysPermission> directories = entityManager.createQuery("""
-                        select permission
-                        from SysPermission permission
-                        where permission.parent is null
-                          and permission.menuType = :menuType
-                          and (permission.name = :name or permission.path = :path)
-                        order by permission.id
-                        """, SysPermission.class)
-                .setParameter("menuType", DIRECTORY)
-                .setParameter("name", "system")
-                .setParameter("path", "/system")
-                .setMaxResults(1)
-                .getResultList();
+    private int synchronize(ManagedResourceManifest manifest) {
+        CreationResult directory = getOrCreateDirectory(manifest);
+        CreationResult page = getOrCreateByPermission(
+                manifest.permissionPrefix() + ":view");
 
+        SysPermission pagePermission = page.permission();
+        setIfNull(
+                pagePermission::getManagedKey,
+                pagePermission::setManagedKey,
+                resourceKey(manifest.key()));
+        setIfNull(pagePermission::getParent, pagePermission::setParent, directory.permission());
+        setIfNull(pagePermission::getTitle, pagePermission::setTitle, manifest.title());
+        setIfNull(pagePermission::getName, pagePermission::setName, manifest.name());
+        setIfNull(pagePermission::getPath, pagePermission::setPath, manifest.path());
+        setIfNull(
+                pagePermission::getComponent,
+                pagePermission::setComponent,
+                manifest.component());
+        setIfNull(pagePermission::getMenuType, pagePermission::setMenuType, MENU);
+        setIfNull(pagePermission::getRenderMenu, pagePermission::setRenderMenu, true);
+        setIfNull(pagePermission::getSortNo, pagePermission::setSortNo, manifest.sortNo());
+        setIfNull(pagePermission::getStatus, pagePermission::setStatus, true);
+        setIfNull(pagePermission::getIcon, pagePermission::setIcon, manifest.icon());
+
+        int created = directory.created() + page.created();
+        List<String> operations = manifest.operations() == null
+                ? List.of()
+                : manifest.operations();
+        int operationSort = 10;
+        for (String operation : operations) {
+            if ("view".equals(operation)) {
+                continue;
+            }
+            CreationResult operationResult = getOrCreateByPermission(
+                    manifest.permissionPrefix() + ":" + operation);
+            SysPermission operationPermission = operationResult.permission();
+            setIfNull(
+                    operationPermission::getManagedKey,
+                    operationPermission::setManagedKey,
+                    permissionKey(manifest.permissionPrefix() + ":" + operation));
+            setIfNull(
+                    operationPermission::getParent,
+                    operationPermission::setParent,
+                    pagePermission);
+            setIfNull(
+                    operationPermission::getTitle,
+                    operationPermission::setTitle,
+                    operationTitle(operation, manifest.title()));
+            setIfNull(
+                    operationPermission::getMenuType,
+                    operationPermission::setMenuType,
+                    BUTTON);
+            setIfNull(
+                    operationPermission::getRenderMenu,
+                    operationPermission::setRenderMenu,
+                    false);
+            setIfNull(
+                    operationPermission::getSortNo,
+                    operationPermission::setSortNo,
+                    operationSort);
+            setIfNull(operationPermission::getStatus, operationPermission::setStatus, true);
+            operationSort += 10;
+            created += operationResult.created();
+        }
+        return created;
+    }
+
+    private CreationResult getOrCreateDirectory(ManagedResourceManifest manifest) {
+        String managedKey = directoryKey(manifest.parentKey());
+        List<SysPermission> byManagedKey = findByManagedKey(managedKey);
         SysPermission directory;
-        if (directories.isEmpty()) {
-            directory = new SysPermission();
-            entityManager.persist(directory);
+        boolean created = false;
+        if (!byManagedKey.isEmpty()) {
+            directory = single(byManagedKey, "managedKey", managedKey);
         } else {
-            directory = directories.getFirst();
+            List<SysPermission> legacyDirectories = entityManager.createQuery("""
+                            select permission
+                            from SysPermission permission
+                            where permission.parent is null
+                              and permission.menuType = :menuType
+                              and (permission.name = :name or permission.path = :path)
+                            order by permission.id
+                            """, SysPermission.class)
+                    .setParameter("menuType", DIRECTORY)
+                    .setParameter("name", manifest.parentKey())
+                    .setParameter("path", manifest.parentPath())
+                    .getResultList();
+            if (legacyDirectories.isEmpty()) {
+                directory = new SysPermission();
+                entityManager.persist(directory);
+                created = true;
+            } else {
+                directory = single(
+                        legacyDirectories,
+                        "directory",
+                        manifest.parentKey());
+            }
         }
 
-        setIfNull(directory::getTitle, directory::setTitle, "系统管理");
-        setIfNull(directory::getName, directory::setName, "system");
-        setIfNull(directory::getPath, directory::setPath, "/system");
+        setIfNull(directory::getManagedKey, directory::setManagedKey, managedKey);
+        setIfNull(directory::getTitle, directory::setTitle, manifest.parentTitle());
+        setIfNull(directory::getName, directory::setName, manifest.parentKey());
+        setIfNull(directory::getPath, directory::setPath, manifest.parentPath());
         setIfNull(directory::getMenuType, directory::setMenuType, DIRECTORY);
         setIfNull(directory::getRenderMenu, directory::setRenderMenu, true);
         setIfNull(directory::getSortNo, directory::setSortNo, 900);
         setIfNull(directory::getStatus, directory::setStatus, true);
-        setIfNull(
-                directory::getIcon,
-                directory::setIcon,
-                "i-heroicons-solid:menu-alt-1");
-        return directory;
+        setIfNull(directory::getIcon, directory::setIcon, manifest.parentIcon());
+        return new CreationResult(directory, created ? 1 : 0);
     }
 
-    private void applyPageDefaults(
-            SysPermission permission,
-            FeaturePermission feature,
-            SysPermission systemDirectory) {
-        setIfNull(permission::getParent, permission::setParent, systemDirectory);
-        setIfNull(permission::getTitle, permission::setTitle, feature.title());
-        setIfNull(permission::getName, permission::setName, feature.name());
-        setIfNull(permission::getPath, permission::setPath, feature.path());
-        setIfNull(permission::getComponent, permission::setComponent, feature.component());
-        setIfNull(permission::getMenuType, permission::setMenuType, MENU);
-        setIfNull(permission::getRenderMenu, permission::setRenderMenu, true);
-        setIfNull(permission::getSortNo, permission::setSortNo, feature.sortNo());
-        setIfNull(permission::getStatus, permission::setStatus, true);
-        setIfNull(permission::getIcon, permission::setIcon, feature.icon());
-    }
-
-    private void createOperationPermission(
-            FeaturePermission feature,
-            SysPermission page,
-            String operation,
-            String operationTitle,
-            int sortNo) {
-        getOrCreatePermission(feature.prefix() + ":" + operation, permission -> {
-            setIfNull(permission::getParent, permission::setParent, page);
-            setIfNull(
-                    permission::getTitle,
-                    permission::setTitle,
-                    operationTitle + feature.title());
-            setIfNull(permission::getMenuType, permission::setMenuType, BUTTON);
-            setIfNull(permission::getRenderMenu, permission::setRenderMenu, false);
-            setIfNull(permission::getSortNo, permission::setSortNo, sortNo);
-            setIfNull(permission::getStatus, permission::setStatus, true);
-        });
-    }
-
-    private SysPermission getOrCreatePermission(
-            String permissionCode,
-            Consumer<SysPermission> defaults) {
+    private CreationResult getOrCreateByPermission(String permissionCode) {
         List<SysPermission> permissions = entityManager.createQuery("""
                         select permission
                         from SysPermission permission
@@ -165,48 +186,102 @@ public class AuthPermissionInitializer {
                         order by permission.id
                         """, SysPermission.class)
                 .setParameter("permissionCode", permissionCode)
-                .setMaxResults(1)
                 .getResultList();
 
-        SysPermission permission;
-        if (permissions.isEmpty()) {
-            permission = new SysPermission().setPermission(permissionCode);
-            entityManager.persist(permission);
-        } else {
-            permission = permissions.getFirst();
+        if (!permissions.isEmpty()) {
+            return new CreationResult(
+                    single(permissions, "permission", permissionCode),
+                    0);
         }
-        defaults.accept(permission);
-        return permission;
+        SysPermission permission = new SysPermission().setPermission(permissionCode);
+        entityManager.persist(permission);
+        return new CreationResult(permission, 1);
     }
 
-    private int countStarterPermissions() {
+    private List<SysPermission> findByManagedKey(String managedKey) {
+        return entityManager.createQuery("""
+                        select permission
+                        from SysPermission permission
+                        where permission.managedKey = :managedKey
+                        order by permission.id
+                        """, SysPermission.class)
+                .setParameter("managedKey", managedKey)
+                .getResultList();
+    }
+
+    private void validateExistingPermissions(List<ManagedResourceManifest> manifests) {
+        List<String> missing = new ArrayList<>();
+        for (ManagedResourceManifest manifest : manifests) {
+            if (findByManagedKey(directoryKey(manifest.parentKey())).isEmpty()) {
+                missing.add(directoryKey(manifest.parentKey()));
+            }
+            validatePermission(manifest.permissionPrefix() + ":view", missing);
+            if (manifest.operations() != null) {
+                manifest.operations().stream()
+                        .filter(operation -> !"view".equals(operation))
+                        .forEach(operation -> validatePermission(
+                                manifest.permissionPrefix() + ":" + operation,
+                                missing));
+            }
+        }
+        if (!missing.isEmpty()) {
+            throw new IllegalStateException("数据库缺少权限清单节点: " + missing);
+        }
+    }
+
+    private void validatePermission(String permissionCode, List<String> missing) {
         Long count = entityManager.createQuery("""
                         select count(permission)
                         from SysPermission permission
-                        where permission.permission like 'sys-user:%'
-                           or permission.permission like 'sys-role:%'
-                           or permission.permission like 'sys-permission:%'
+                        where permission.permission = :permissionCode
                         """, Long.class)
+                .setParameter("permissionCode", permissionCode)
                 .getSingleResult();
-        return count.intValue();
+        if (count == 0) {
+            missing.add(permissionCode);
+        } else if (count > 1) {
+            throw new IllegalStateException("权限编码存在重复记录: " + permissionCode);
+        }
     }
 
-    private <T> void setIfNull(
-            java.util.function.Supplier<T> getter,
-            Consumer<T> setter,
-            T value) {
+    private SysPermission single(
+            List<SysPermission> permissions,
+            String identifierName,
+            String identifier) {
+        if (permissions.size() > 1) {
+            throw new IllegalStateException(
+                    identifierName + " 存在重复记录: " + identifier);
+        }
+        return permissions.getFirst();
+    }
+
+    private String operationTitle(String operation, String resourceTitle) {
+        return switch (operation) {
+            case "add" -> "新增" + resourceTitle;
+            case "edit" -> "编辑" + resourceTitle;
+            case "delete" -> "删除" + resourceTitle;
+            default -> operation + " " + resourceTitle;
+        };
+    }
+
+    private String directoryKey(String key) {
+        return "directory:" + key;
+    }
+
+    private String resourceKey(String key) {
+        return "resource:" + key;
+    }
+
+    private String permissionKey(String permission) {
+        return "permission:" + permission;
+    }
+
+    private <T> void setIfNull(Supplier<T> getter, Consumer<T> setter, T value) {
         if (Objects.isNull(getter.get())) {
             setter.accept(value);
         }
     }
 
-    private record FeaturePermission(
-            String title,
-            String name,
-            String path,
-            String component,
-            String prefix,
-            String icon,
-            int sortNo) {
+    private record CreationResult(SysPermission permission, int created) {
     }
 }

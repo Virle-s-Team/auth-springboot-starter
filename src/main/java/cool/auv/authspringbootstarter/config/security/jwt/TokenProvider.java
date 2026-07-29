@@ -71,7 +71,9 @@ public class TokenProvider {
         SysUser sysUser = sysUserService.loadUserWithAuthorities(userId);
 
         // 构建 SimpleUser（轻量级认证对象，不依赖 JPA Session）
-        SimpleUser simpleUser = SimpleUser.fromSysUser(sysUser);
+        SimpleUser simpleUser = SimpleUser.fromSysUser(
+                sysUser,
+                sysUserService.getEffectivePermissions(sysUser));
 
         Collection<? extends GrantedAuthority> authorities = simpleUser.getAuthorities();
         return new UsernamePasswordAuthenticationToken(simpleUser, token, authorities);

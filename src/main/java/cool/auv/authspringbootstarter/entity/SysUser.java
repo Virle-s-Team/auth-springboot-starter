@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 import cool.auv.authspringbootstarter.enums.ActiveStatusEnum;
 import cool.auv.authspringbootstarter.enums.GenderEnum;
 import cool.auv.codegeneratorjpa.core.annotation.AutoEntity;
+import cool.auv.codegeneratorjpa.core.annotation.ManagedResource;
 import cool.auv.codegeneratorjpa.core.entity.tenant.TenantBaseEntity;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -35,6 +36,15 @@ import java.util.stream.Collectors;
         docTag = "用户管理",
         permissionPrefix = "sys-user",
         enableMapperAnnotation = false
+)
+@ManagedResource(
+        key = "sys-user",
+        icon = "i-heroicons-solid:user",
+        sortNo = 10,
+        parentKey = "system",
+        parentTitle = "系统管理",
+        parentPath = "/system",
+        parentIcon = "i-heroicons-solid:menu-alt-1"
 )
 public class SysUser extends TenantBaseEntity implements Serializable {
 

@@ -1,5 +1,6 @@
 package cool.auv.authspringbootstarter.service;
 
+import cool.auv.authspringbootstarter.entity.SysPermission;
 import cool.auv.authspringbootstarter.entity.SysUser;
 import cool.auv.authspringbootstarter.vm.*;
 import cool.auv.authspringbootstarter.vm.request.SysUserRequest;
@@ -24,6 +25,8 @@ public interface SysUserService extends BaseAutoService<SysUser, Long, SysUserRe
     Optional<Set<SysRoleVM>> getRole(Long userId);
 
     SysUser loadUserWithAuthorities(Long userId);
+
+    Set<SysPermission> getEffectivePermissions(SysUser user);
 
     Optional<Set<SysPermissionTreeVM>> getCurrentUserPermission();
 

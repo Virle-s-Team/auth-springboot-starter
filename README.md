@@ -65,16 +65,22 @@ auth:
 *   `POST /api/v1/sys-role`：创建新角色。
 *   ... 更多接口请参考启动后生成的 Swagger 文档。
 
-Starter 会在应用启动时幂等创建“系统管理”目录，以及用户、角色、权限管理的
-`view/add/edit/delete` 权限。已有记录只会补充空字段，不会覆盖业务项目的菜单定制。
-如需完全自行维护这些权限，可以关闭自动初始化：
+Starter 会读取应用及依赖中的 `META-INF/auth-permissions/*.json` 权限清单，
+并幂等创建菜单与 `view/add/edit/delete` 权限。已有记录只会补充空字段，
+不会覆盖业务项目的菜单定制。
+
+权限清单支持以下运行模式：
 
 ```yaml
 app:
   security:
     permission-initialization:
-      enabled: false
+      # sync：同步缺失项；validate：只校验；disabled：完全关闭
+      mode: sync
 ```
+
+生产环境推荐使用 `validate`，配合 Flyway/Liquibase 管理数据库变更。
+旧配置 `enabled: false` 仍然兼容，等价于 `mode: disabled`。
 
 ## 使用代码生成器开发新功能
 
@@ -88,12 +94,18 @@ app:
     ```java
     package com.yourcompany.project.domain;
     import cool.auv.codegeneratorjpa.core.annotation.AutoEntity;
+    import cool.auv.codegeneratorjpa.core.annotation.ManagedResource;
     import jakarta.persistence.*;
     import lombok.Data;
 
     @Data
     @Entity
-    @AutoEntity // <-- 核心注解！
+    @AutoEntity(
+        basePath = "/api/v1/product",
+        docTag = "商品管理",
+        permissionPrefix = "product"
+    )
+    @ManagedResource // 编译期生成菜单及 CRUD 权限清单
     public class Product {
         @Id
         @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -102,6 +114,16 @@ app:
         private Double price;
     }
     ```
+
+`@ManagedResource` 默认按约定生成：
+
+* 菜单路径：`/product`
+* 页面组件：`management/product/index.vue`
+* 权限编码：`product:view/add/edit/delete`
+* 父目录：`业务管理`
+
+标题、组件、图标、父目录和排序均可通过注解属性覆盖。不需要菜单的中间表、
+日志表等实体不要添加 `@ManagedResource`。
 
 *   `ProductVM.java` (View Model)
     ```java

@@ -119,6 +119,29 @@ public class SysUserServiceImpl extends AbstractAutoService<SysUser, Long, SysUs
         return sysUser;
     }
 
+    /**
+     * 超级管理员动态拥有所有有效权限，普通用户仍按直接授权和角色授权聚合。
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public Set<SysPermission> getEffectivePermissions(SysUser user) {
+        boolean superAdmin = user.getRoleSet().stream()
+                .anyMatch(role -> Boolean.TRUE.equals(role.getIsSuperAdmin()));
+        if (superAdmin) {
+            return new LinkedHashSet<>(entityManager.createQuery("""
+                            select permission
+                            from SysPermission permission
+                            where permission.status is null
+                               or permission.status = true
+                            order by permission.id
+                            """, SysPermission.class)
+                    .getResultList());
+        }
+        return user.getAllPermission().stream()
+                .filter(permission -> !Boolean.FALSE.equals(permission.getStatus()))
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+    }
+
     @Transactional(readOnly = true)
     @Override
     public Optional<Set<SysPermissionTreeVM>> getCurrentUserPermission() {
@@ -132,7 +155,7 @@ public class SysUserServiceImpl extends AbstractAutoService<SysUser, Long, SysUs
                 .orElseThrow(() -> new AppException("用户不存在"));
 
         // 构建树状结构
-        Set<SysPermission> allPermission = currentUser.getAllPermission();
+        Set<SysPermission> allPermission = getEffectivePermissions(currentUser);
         // 过滤出顶级权限
         Set<SysPermission> topPermission = allPermission.stream().filter(permission -> permission.getParent() == null).collect(Collectors.toSet());
 
@@ -158,7 +181,7 @@ public class SysUserServiceImpl extends AbstractAutoService<SysUser, Long, SysUs
                 .orElseThrow(() -> new AppException("用户不存在"));
 
         // 获取所有权限并筛选出菜单类型
-        Set<SysPermission> allPermission = currentUser.getAllPermission();
+        Set<SysPermission> allPermission = getEffectivePermissions(currentUser);
         List<SysPermission> menuPermissions = allPermission.stream()
                 .filter(permission -> Boolean.TRUE.equals(permission.getRenderMenu())) // 只显示 renderMenu=true 的
                 .sorted(Comparator.comparing(SysPermission::getSortNo, Comparator.nullsLast(Integer::compareTo)))

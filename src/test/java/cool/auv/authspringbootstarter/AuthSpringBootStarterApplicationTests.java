@@ -1,6 +1,7 @@
 package cool.auv.authspringbootstarter;
 
 import cool.auv.authspringbootstarter.config.TenantContext;
+import cool.auv.authspringbootstarter.config.security.PermissionInitializationProperties.Mode;
 import cool.auv.authspringbootstarter.entity.SysPermission;
 import cool.auv.authspringbootstarter.entity.SysRole;
 import cool.auv.authspringbootstarter.entity.SysUser;
@@ -70,6 +71,7 @@ class AuthSpringBootStarterApplicationTests {
                 .getSingleResult();
 
         assertThat(systemDirectory.getTitle()).isEqualTo("系统管理");
+        assertThat(systemDirectory.getManagedKey()).isEqualTo("directory:system");
         assertThat(systemDirectory.getMenuType()).isEqualTo("DIRECTORY");
         assertThat(systemDirectory.getRenderMenu()).isTrue();
 
@@ -107,8 +109,43 @@ class AuthSpringBootStarterApplicationTests {
                         """, SysPermission.class)
                 .getSingleResult();
         assertThat(userPage.getParent().getId()).isEqualTo(systemDirectory.getId());
+        assertThat(userPage.getManagedKey()).isEqualTo("resource:sys-user");
         assertThat(userPage.getComponent()).isEqualTo("management/sysUser/index.vue");
         assertThat(userPage.getRenderMenu()).isTrue();
+
+        authPermissionInitializer.initialize(Mode.VALIDATE);
+    }
+
+    @Test
+    @Transactional
+    void superAdminDynamicallyReceivesAllEnabledPermissions() throws Exception {
+        TenantContext.setTenantId("super-admin-tenant");
+
+        SysRole role = crudEngine.save(SysRole.class, Map.of(
+                "name", "Super administrator",
+                "code", "SUPER_ADMIN",
+                "isSuperAdmin", true
+        ));
+
+        SysRoleVM roleVM = new SysRoleVM();
+        roleVM.setId(role.getId());
+
+        SysUserUpdateVM userVM = new SysUserUpdateVM();
+        userVM.setUsername("super-admin");
+        userVM.setPassword("secret-123");
+        userVM.setRoleSet(Set.of(roleVM));
+        sysUserService.save(userVM);
+
+        SysUser saved = crudEngine.findOne(SysUser.class,
+                        (root, query, cb) -> cb.equal(root.get("username"), "super-admin"))
+                .orElseThrow();
+
+        assertThat(sysUserService.getEffectivePermissions(saved))
+                .extracting(SysPermission::getPermission)
+                .contains(
+                        "sys-user:view",
+                        "sys-role:view",
+                        "sys-permission:view");
     }
 
     @Test

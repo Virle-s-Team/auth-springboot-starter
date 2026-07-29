@@ -1,5 +1,6 @@
 package cool.auv.authspringbootstarter.security.principal;
 
+import cool.auv.authspringbootstarter.entity.SysPermission;
 import cool.auv.authspringbootstarter.entity.SysUser;
 import lombok.Getter;
 import org.springframework.security.core.GrantedAuthority;
@@ -54,28 +55,28 @@ public class SimpleUser implements UserDetails {
      * @return SimpleUser 对象
      */
     public static SimpleUser fromSysUser(SysUser sysUser) {
+        return fromSysUser(sysUser, sysUser.getAllPermission());
+    }
+
+    /**
+     * 使用服务层计算后的有效权限构建认证用户。
+     */
+    public static SimpleUser fromSysUser(
+            SysUser sysUser,
+            Collection<SysPermission> effectivePermissions) {
         // 预聚合所有权限标识
-        Set<String> allPermissions = new HashSet<>();
+        Set<String> allPermissions = effectivePermissions.stream()
+                .filter(permission -> !Boolean.FALSE.equals(permission.getStatus()))
+                .map(SysPermission::getPermission)
+                .filter(java.util.Objects::nonNull)
+                .collect(Collectors.toSet());
 
-        // 用户直接权限
-        sysUser.getPermissionSet().forEach(p -> {
-            if (!Boolean.FALSE.equals(p.getStatus()) && p.getPermission() != null) {
-                allPermissions.add(p.getPermission());
-            }
-        });
-
-        // 角色和角色权限
+        // 角色标识
         Set<String> roles = new HashSet<>();
         sysUser.getRoleSet().forEach(role -> {
             if (role.getCode() != null) {
                 roles.add(role.getCode());
             }
-            // 在事务内访问 role.getPermissionSet()
-            role.getPermissionSet().forEach(p -> {
-                if (!Boolean.FALSE.equals(p.getStatus()) && p.getPermission() != null) {
-                    allPermissions.add(p.getPermission());
-                }
-            });
         });
 
         return new SimpleUser(

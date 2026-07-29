@@ -1,6 +1,7 @@
 package cool.auv.authspringbootstarter.entity;
 
 import cool.auv.codegeneratorjpa.core.annotation.AutoEntity;
+import cool.auv.codegeneratorjpa.core.annotation.ManagedResource;
 import cool.auv.codegeneratorjpa.core.entity.tenant.TenantBaseEntity;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -27,6 +28,15 @@ import java.util.Set;
         docTag = "角色管理",
         permissionPrefix = "sys-role",
         enableMapperAnnotation = false
+)
+@ManagedResource(
+        key = "sys-role",
+        icon = "i-heroicons-solid:key",
+        sortNo = 20,
+        parentKey = "system",
+        parentTitle = "系统管理",
+        parentPath = "/system",
+        parentIcon = "i-heroicons-solid:menu-alt-1"
 )
 public class SysRole extends TenantBaseEntity {
 

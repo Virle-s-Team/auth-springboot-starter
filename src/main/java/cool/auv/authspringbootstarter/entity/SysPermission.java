@@ -1,6 +1,7 @@
 package cool.auv.authspringbootstarter.entity;
 
 import cool.auv.codegeneratorjpa.core.annotation.AutoEntity;
+import cool.auv.codegeneratorjpa.core.annotation.ManagedResource;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -19,6 +20,15 @@ import java.io.Serializable;
         docTag = "权限管理",
         permissionPrefix = "sys-permission"
 )
+@ManagedResource(
+        key = "sys-permission",
+        icon = "i-heroicons-solid:shield-check",
+        sortNo = 30,
+        parentKey = "system",
+        parentTitle = "系统管理",
+        parentPath = "/system",
+        parentIcon = "i-heroicons-solid:menu-alt-1"
+)
 public class SysPermission implements Serializable {
 
     private static final long serialVersionUID = 1L;
@@ -29,6 +39,12 @@ public class SysPermission implements Serializable {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    /**
+     * 自动管理节点的稳定标识。
+     */
+    @Column(name = "managed_key", unique = true)
+    private String managedKey;
 
     /**
      * 父id

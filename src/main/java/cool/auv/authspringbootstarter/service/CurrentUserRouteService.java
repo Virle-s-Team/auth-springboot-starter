@@ -54,7 +54,8 @@ public class CurrentUserRouteService {
                 .orElseThrow(() -> new AppException("用户未登录"));
         SysUser currentUser = sysUserService.loadUserWithAuthorities(principal.getUserId());
 
-        Set<SysPermission> grantedPermissions = currentUser.getAllPermission();
+        Set<SysPermission> grantedPermissions =
+                sysUserService.getEffectivePermissions(currentUser);
         return buildRoutes(grantedPermissions);
     }
 
