@@ -197,6 +197,16 @@ spring:
 app:
   reset-password: 123456
   default-tenantId: default
+  security:
+    permission-initialization:
+      mode: sync
+    bootstrap-admin:
+      enabled: true
+      username: admin
+      password: ${ADMIN_INITIAL_PASSWORD:123456}
+      real-name: 管理员
+      role-code: ADMIN
+      role-name: 超级管理员
 
 # 日志配置
 logging:
@@ -347,12 +357,12 @@ mvn spring-boot:run
 
 打开浏览器：http://localhost:8080/swagger-ui.html
 
-### 3. 创建测试用户
+### 3. 确认默认管理员
 
-```sql
-INSERT INTO sys_user (username, password, real_name, tenant_id, created_at, updated_at)
-VALUES ('admin', '$2a$10$N9qo8uLOickgx2ZMRZoMye1Ik50pcQbPEVkbUvZZV6JNFfj3mM42q', '管理员', 'default', NOW(), NOW());
-```
+应用首次启动会自动创建 `ADMIN` 超级管理员角色和 `admin` 用户，将全部有效权限
+绑定到该角色，并把角色授予管理员。该过程可重复执行，不会重复创建数据或覆盖
+已有管理员密码。示例初始密码为 `123456`；生产环境请通过
+`ADMIN_INITIAL_PASSWORD` 设置强密码，并在首次登录后立即修改。
 
 ### 4. 登录获取 Token
 
@@ -508,6 +518,13 @@ public class Product extends BaseEntity {
 | `spring.security.authentication.jwt.expiration` | Token 过期时间（毫秒） | `604800000` |
 | `app.reset-password` | 默认密码 | `123456` |
 | `app.default-tenantId` | 默认租户 ID | `default` |
+| `app.security.permission-initialization.mode` | 权限清单处理模式：`sync`、`validate`、`disabled` | `sync` |
+| `app.security.bootstrap-admin.enabled` | 是否初始化默认管理员 | `true` |
+| `app.security.bootstrap-admin.username` | 默认管理员用户名 | `admin` |
+| `app.security.bootstrap-admin.password` | 默认管理员初始密码 | `123456` |
+| `app.security.bootstrap-admin.real-name` | 默认管理员姓名 | `管理员` |
+| `app.security.bootstrap-admin.role-code` | 默认管理员角色编码 | `ADMIN` |
+| `app.security.bootstrap-admin.role-name` | 默认管理员角色名称 | `超级管理员` |
 
 ---
 

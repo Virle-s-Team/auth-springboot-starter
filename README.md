@@ -69,6 +69,13 @@ Starter 会读取应用及依赖中的 `META-INF/auth-permissions/*.json` 权限
 并幂等创建菜单与 `view/add/edit/delete` 权限。已有记录只会补充空字段，
 不会覆盖业务项目的菜单定制。
 
+权限同步完成后，Starter 还会幂等初始化默认管理员：
+
+* 创建 `ADMIN` 超级管理员角色，并绑定数据库中的全部有效权限。
+* 创建 `admin` 用户并绑定 `ADMIN` 角色。
+* 已存在的管理员用户不会被重置密码；后续新增权限会在应用下次启动时补充到
+  `ADMIN` 角色。
+
 权限清单支持以下运行模式：
 
 ```yaml
@@ -77,10 +84,19 @@ app:
     permission-initialization:
       # sync：同步缺失项；validate：只校验；disabled：完全关闭
       mode: sync
+    bootstrap-admin:
+      enabled: true
+      username: admin
+      password: ${ADMIN_INITIAL_PASSWORD:123456}
+      real-name: 管理员
+      role-code: ADMIN
+      role-name: 超级管理员
 ```
 
 生产环境推荐使用 `validate`，配合 Flyway/Liquibase 管理数据库变更。
 旧配置 `enabled: false` 仍然兼容，等价于 `mode: disabled`。
+生产环境必须通过环境变量设置强初始密码，并在首次登录后立即修改；如果由外部
+身份系统或数据库迁移管理管理员账号，可设置 `bootstrap-admin.enabled: false`。
 
 ## 使用代码生成器开发新功能
 
