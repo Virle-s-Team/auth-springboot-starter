@@ -65,6 +65,17 @@ auth:
 *   `POST /api/v1/sys-role`：创建新角色。
 *   ... 更多接口请参考启动后生成的 Swagger 文档。
 
+Starter 会在应用启动时幂等创建“系统管理”目录，以及用户、角色、权限管理的
+`view/add/edit/delete` 权限。已有记录只会补充空字段，不会覆盖业务项目的菜单定制。
+如需完全自行维护这些权限，可以关闭自动初始化：
+
+```yaml
+app:
+  security:
+    permission-initialization:
+      enabled: false
+```
+
 ## 使用代码生成器开发新功能
 
 这是本 Starter 的核心魅力所在。假设您需要开发一个“商品管理”功能。

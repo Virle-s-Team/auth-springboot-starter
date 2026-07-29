@@ -1,2 +1,3 @@
 cool.auv.authspringbootstarter.config.security.SecurityAutoConfiguration
+cool.auv.authspringbootstarter.config.security.AuthPermissionAutoConfiguration
 cool.auv.authspringbootstarter.config.EnumAutoConfiguration

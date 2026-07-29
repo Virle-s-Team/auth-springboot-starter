@@ -4,17 +4,20 @@ import cool.auv.authspringbootstarter.config.TenantContext;
 import cool.auv.authspringbootstarter.entity.SysPermission;
 import cool.auv.authspringbootstarter.entity.SysRole;
 import cool.auv.authspringbootstarter.entity.SysUser;
+import cool.auv.authspringbootstarter.service.AuthPermissionInitializer;
 import cool.auv.authspringbootstarter.service.SysUserService;
 import cool.auv.authspringbootstarter.vm.LoginVM;
 import cool.auv.authspringbootstarter.vm.SysRoleVM;
 import cool.auv.authspringbootstarter.vm.SysUserUpdateVM;
 import com.wusemao.relatic.engine.CrudEngine;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -35,6 +38,12 @@ class AuthSpringBootStarterApplicationTests {
     @Autowired
     private SysUserService sysUserService;
 
+    @Autowired
+    private AuthPermissionInitializer authPermissionInitializer;
+
+    @Autowired
+    private EntityManager entityManager;
+
     @AfterEach
     void clearTenantContext() {
         TenantContext.clear();
@@ -43,6 +52,63 @@ class AuthSpringBootStarterApplicationTests {
     @Test
     void contextLoads() {
         assertThat(crudEngine).isNotNull();
+    }
+
+    @Test
+    @Transactional
+    void initializesAuthMenusAndPermissionsIdempotently() {
+        authPermissionInitializer.initialize();
+        authPermissionInitializer.initialize();
+
+        SysPermission systemDirectory = entityManager.createQuery("""
+                        select permission
+                        from SysPermission permission
+                        where permission.parent is null
+                          and permission.name = 'system'
+                          and permission.path = '/system'
+                        """, SysPermission.class)
+                .getSingleResult();
+
+        assertThat(systemDirectory.getTitle()).isEqualTo("系统管理");
+        assertThat(systemDirectory.getMenuType()).isEqualTo("DIRECTORY");
+        assertThat(systemDirectory.getRenderMenu()).isTrue();
+
+        List<Object[]> permissions = entityManager.createQuery("""
+                        select permission.permission, permission.menuType
+                        from SysPermission permission
+                        where permission.permission like 'sys-user:%'
+                           or permission.permission like 'sys-role:%'
+                           or permission.permission like 'sys-permission:%'
+                        order by permission.permission
+                        """, Object[].class)
+                .getResultList();
+
+        assertThat(permissions).hasSize(12);
+        assertThat(permissions)
+                .extracting(row -> (String) row[0])
+                .contains(
+                        "sys-user:view",
+                        "sys-user:add",
+                        "sys-user:edit",
+                        "sys-user:delete",
+                        "sys-role:view",
+                        "sys-role:add",
+                        "sys-role:edit",
+                        "sys-role:delete",
+                        "sys-permission:view",
+                        "sys-permission:add",
+                        "sys-permission:edit",
+                        "sys-permission:delete");
+
+        SysPermission userPage = entityManager.createQuery("""
+                        select permission
+                        from SysPermission permission
+                        where permission.permission = 'sys-user:view'
+                        """, SysPermission.class)
+                .getSingleResult();
+        assertThat(userPage.getParent().getId()).isEqualTo(systemDirectory.getId());
+        assertThat(userPage.getComponent()).isEqualTo("management/sysUser/index.vue");
+        assertThat(userPage.getRenderMenu()).isTrue();
     }
 
     @Test
