@@ -6,6 +6,7 @@ import jakarta.persistence.EntityManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -68,7 +69,9 @@ public class AuthPermissionInitializer {
     }
 
     private int synchronize(ManagedResourceManifest manifest) {
-        CreationResult directory = getOrCreateDirectory(manifest);
+        CreationResult directory = StringUtils.hasText(manifest.parentKey())
+                ? getOrCreateDirectory(manifest)
+                : new CreationResult(null, 0);
         CreationResult page = getOrCreateByPermission(
                 manifest.permissionPrefix() + ":view");
 
@@ -77,7 +80,12 @@ public class AuthPermissionInitializer {
                 pagePermission::getManagedKey,
                 pagePermission::setManagedKey,
                 resourceKey(manifest.key()));
-        setIfNull(pagePermission::getParent, pagePermission::setParent, directory.permission());
+        if (directory.permission() != null) {
+            setIfNull(
+                    pagePermission::getParent,
+                    pagePermission::setParent,
+                    directory.permission());
+        }
         setIfNull(pagePermission::getTitle, pagePermission::setTitle, manifest.title());
         setIfNull(pagePermission::getName, pagePermission::setName, manifest.name());
         setIfNull(pagePermission::getPath, pagePermission::setPath, manifest.path());
@@ -212,7 +220,8 @@ public class AuthPermissionInitializer {
     private void validateExistingPermissions(List<ManagedResourceManifest> manifests) {
         List<String> missing = new ArrayList<>();
         for (ManagedResourceManifest manifest : manifests) {
-            if (findByManagedKey(directoryKey(manifest.parentKey())).isEmpty()) {
+            if (StringUtils.hasText(manifest.parentKey())
+                    && findByManagedKey(directoryKey(manifest.parentKey())).isEmpty()) {
                 missing.add(directoryKey(manifest.parentKey()));
             }
             validatePermission(manifest.permissionPrefix() + ":view", missing);

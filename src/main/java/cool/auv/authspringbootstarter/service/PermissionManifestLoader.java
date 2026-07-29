@@ -55,13 +55,15 @@ public class PermissionManifestLoader {
                                 + manifest.permissionPrefix());
             }
 
-            ParentDefinition parent = ParentDefinition.from(manifest);
-            ParentDefinition existingParent = parentsByKey.putIfAbsent(
-                    manifest.parentKey(),
-                    parent);
-            if (existingParent != null && !existingParent.equals(parent)) {
-                throw new IllegalStateException(
-                        "父菜单定义冲突: " + manifest.parentKey());
+            if (StringUtils.hasText(manifest.parentKey())) {
+                ParentDefinition parent = ParentDefinition.from(manifest);
+                ParentDefinition existingParent = parentsByKey.putIfAbsent(
+                        manifest.parentKey(),
+                        parent);
+                if (existingParent != null && !existingParent.equals(parent)) {
+                    throw new IllegalStateException(
+                            "父菜单定义冲突: " + manifest.parentKey());
+                }
             }
         }
         return manifestsByKey.values().stream()
@@ -103,9 +105,10 @@ public class PermissionManifestLoader {
         requireText(manifest.path(), "path", missingFields);
         requireText(manifest.name(), "name", missingFields);
         requireText(manifest.component(), "component", missingFields);
-        requireText(manifest.parentKey(), "parentKey", missingFields);
-        requireText(manifest.parentTitle(), "parentTitle", missingFields);
-        requireText(manifest.parentPath(), "parentPath", missingFields);
+        if (StringUtils.hasText(manifest.parentKey())) {
+            requireText(manifest.parentTitle(), "parentTitle", missingFields);
+            requireText(manifest.parentPath(), "parentPath", missingFields);
+        }
         requireText(manifest.permissionPrefix(), "permissionPrefix", missingFields);
         if (!missingFields.isEmpty()) {
             throw new IllegalStateException(

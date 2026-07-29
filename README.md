@@ -137,9 +137,12 @@ app:
 * 页面组件：`management/product/index.vue`
 * 权限编码：`product:view/add/edit/delete`
 * 父目录：`业务管理`
+* 菜单与父目录图标：使用内置默认图标
 
-标题、组件、图标、父目录和排序均可通过注解属性覆盖。不需要菜单的中间表、
-日志表等实体不要添加 `@ManagedResource`。
+自定义父目录时通常只需填写 `parentKey`，路径会自动生成为
+`/{parentKey}`；需要中文标题时再填写 `parentTitle`。资源直接作为顶级菜单时
+使用 `@ManagedResource(topLevel = true)`。标题、组件、图标和排序均可按需覆盖。
+不需要菜单的中间表、日志表等实体不要添加 `@ManagedResource`。
 
 *   `ProductVM.java` (View Model)
     ```java

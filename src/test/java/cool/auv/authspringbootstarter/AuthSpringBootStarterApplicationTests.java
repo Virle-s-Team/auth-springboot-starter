@@ -7,6 +7,8 @@ import cool.auv.authspringbootstarter.entity.SysRole;
 import cool.auv.authspringbootstarter.entity.SysUser;
 import cool.auv.authspringbootstarter.service.AdminAccountInitializer;
 import cool.auv.authspringbootstarter.service.AuthPermissionInitializer;
+import cool.auv.authspringbootstarter.service.ManagedResourceManifest;
+import cool.auv.authspringbootstarter.service.PermissionManifestLoader;
 import cool.auv.authspringbootstarter.service.SysUserService;
 import cool.auv.authspringbootstarter.vm.LoginVM;
 import cool.auv.authspringbootstarter.vm.SysRoleVM;
@@ -19,6 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
 import java.util.Map;
@@ -119,6 +122,54 @@ class AuthSpringBootStarterApplicationTests {
         assertThat(userPage.getRenderMenu()).isTrue();
 
         authPermissionInitializer.initialize(Mode.VALIDATE);
+    }
+
+    @Test
+    @Transactional
+    void initializesTopLevelMenuWithoutParentDirectory() {
+        List<ManagedResourceManifest> manifests = List.of(new ManagedResourceManifest(
+                1,
+                "example.Dashboard",
+                "dashboard",
+                "工作台",
+                "/dashboard",
+                "Dashboard",
+                "dashboard/index.vue",
+                "i-heroicons-solid:rectangle-stack",
+                1,
+                "",
+                "",
+                "",
+                "",
+                "dashboard",
+                List.of("view", "edit")));
+        PermissionManifestLoader manifestLoader =
+                new PermissionManifestLoader(new ObjectMapper()) {
+                    @Override
+                    public List<ManagedResourceManifest> load() {
+                        return manifests;
+                    }
+                };
+
+        new AuthPermissionInitializer(entityManager, manifestLoader).initialize();
+
+        SysPermission dashboard = entityManager.createQuery("""
+                        select permission
+                        from SysPermission permission
+                        where permission.permission = 'dashboard:view'
+                        """, SysPermission.class)
+                .getSingleResult();
+        assertThat(dashboard.getParent()).isNull();
+        assertThat(dashboard.getTitle()).isEqualTo("工作台");
+
+        Long emptyDirectories = entityManager.createQuery("""
+                        select count(permission)
+                        from SysPermission permission
+                        where permission.menuType = 'DIRECTORY'
+                          and (permission.name is null or permission.name = '')
+                        """, Long.class)
+                .getSingleResult();
+        assertThat(emptyDirectories).isZero();
     }
 
     @Test
