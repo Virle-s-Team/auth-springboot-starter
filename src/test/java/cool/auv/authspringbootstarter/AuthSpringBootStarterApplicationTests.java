@@ -202,7 +202,16 @@ class AuthSpringBootStarterApplicationTests {
         assertThat(detail.getSortNo()).isEqualTo(20);
         assertThat(detail.getStatus()).isTrue();
         assertThat(detail.getParent().getManagedKey())
-                .isEqualTo("resource:quotation");
+                .isEqualTo("directory:business");
+
+        SysPermission quotation = entityManager.createQuery("""
+                        select permission
+                        from SysPermission permission
+                        where permission.managedKey = 'resource:quotation'
+                        """, SysPermission.class)
+                .getSingleResult();
+        assertThat(detail.getParent().getId())
+                .isEqualTo(quotation.getParent().getId());
 
         Long routeCount = entityManager.createQuery("""
                         select count(permission)

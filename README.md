@@ -167,9 +167,11 @@ routes:
     description: 报价单详情及编辑隐藏路由
 ```
 
-`resourceKey` 必须对应某个 `@ManagedResource(key = "quotation")`。Starter 会在
-标准资源同步完成后创建子 `MENU`，自动维护
-`managed_key = route:quotation:detail` 和对应的 `parent_id`。
+`resourceKey` 必须对应某个 `@ManagedResource(key = "quotation")`，用于定位
+该资源的主页面和所在目录。Starter 会在标准资源同步完成后创建同级 `MENU`：
+自定义页面与主页面挂在同一个目录下，主页面的 `BUTTON` 层级不受影响。自定义
+路由的 `managed_key` 为 `route:quotation:detail`，`parent_id` 自动使用主页面
+的 `parent_id`；顶级主页面对应的自定义路由也会保持顶级。
 
 第三方应用及其依赖 JAR 中的 `META-INF/auth-routes/*.yml`、`*.yaml` 都会被扫描。
 清单中的 `key`、`title`、`path`、`name`、`component` 和 `permission` 均为

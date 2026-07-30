@@ -43,11 +43,14 @@ public class AuthManagedRouteInitializer {
 
         int created = 0;
         for (ManagedRouteManifest manifest : manifests) {
-            SysPermission parent = findSingleByManagedKey(
+            SysPermission resource = findSingleByManagedKey(
                     resourceKey(manifest.resourceKey()),
                     "管理资源");
             for (ManagedRouteDefinition route : manifest.routes()) {
-                created += synchronize(parent, manifest.resourceKey(), route);
+                created += synchronize(
+                        resource.getParent(),
+                        manifest.resourceKey(),
+                        route);
             }
         }
         entityManager.flush();
