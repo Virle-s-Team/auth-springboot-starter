@@ -142,6 +142,8 @@ app:
 自定义父目录时通常只需填写 `parentKey`，路径会自动生成为
 `/{parentKey}`；需要中文标题时再填写 `parentTitle`。资源直接作为顶级菜单时
 使用 `@ManagedResource(topLevel = true)`。标题、组件、图标和排序均可按需覆盖。
+需要保留页面路由和操作权限、但不在导航菜单中展示的资源使用
+`@ManagedResource(renderMenu = false)`。
 不需要菜单的中间表、日志表等实体不要添加 `@ManagedResource`。
 
 *   `ProductVM.java` (View Model)

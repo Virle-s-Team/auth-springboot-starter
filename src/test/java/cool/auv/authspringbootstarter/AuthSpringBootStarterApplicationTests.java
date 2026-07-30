@@ -136,6 +136,7 @@ class AuthSpringBootStarterApplicationTests {
                 "Dashboard",
                 "dashboard/index.vue",
                 "i-heroicons-solid:rectangle-stack",
+                false,
                 1,
                 "",
                 "",
@@ -161,6 +162,7 @@ class AuthSpringBootStarterApplicationTests {
                 .getSingleResult();
         assertThat(dashboard.getParent()).isNull();
         assertThat(dashboard.getTitle()).isEqualTo("工作台");
+        assertThat(dashboard.getRenderMenu()).isFalse();
 
         Long emptyDirectories = entityManager.createQuery("""
                         select count(permission)

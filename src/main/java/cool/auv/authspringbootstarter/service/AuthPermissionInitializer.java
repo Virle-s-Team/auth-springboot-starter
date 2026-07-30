@@ -94,7 +94,10 @@ public class AuthPermissionInitializer {
                 pagePermission::setComponent,
                 manifest.component());
         setIfNull(pagePermission::getMenuType, pagePermission::setMenuType, MENU);
-        setIfNull(pagePermission::getRenderMenu, pagePermission::setRenderMenu, true);
+        setIfNull(
+                pagePermission::getRenderMenu,
+                pagePermission::setRenderMenu,
+                !Boolean.FALSE.equals(manifest.renderMenu()));
         setIfNull(pagePermission::getSortNo, pagePermission::setSortNo, manifest.sortNo());
         setIfNull(pagePermission::getStatus, pagePermission::setStatus, true);
         setIfNull(pagePermission::getIcon, pagePermission::setIcon, manifest.icon());

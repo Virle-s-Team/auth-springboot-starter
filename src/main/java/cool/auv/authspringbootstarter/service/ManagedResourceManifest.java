@@ -14,6 +14,7 @@ public record ManagedResourceManifest(
         String name,
         String component,
         String icon,
+        Boolean renderMenu,
         int sortNo,
         String parentKey,
         String parentTitle,
