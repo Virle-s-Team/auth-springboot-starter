@@ -1,0 +1,12 @@
+schemaVersion: 1
+resourceKey: quotation
+routes:
+  - key: detail
+    title: 报价详情
+    path: /quotations/:id
+    name: QuotationDetail
+    component: management/quotation/editor.vue
+    permission: quotation:detail
+    renderMenu: false
+    sortNo: 20
+    description: 报价单详情及编辑隐藏路由

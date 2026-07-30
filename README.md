@@ -146,6 +146,41 @@ app:
 `@ManagedResource(renderMenu = false)`。
 不需要菜单的中间表、日志表等实体不要添加 `@ManagedResource`。
 
+#### 自定义页面路由
+
+详情页、预览页、审核页等非标准 CRUD 页面不需要继续向实体添加注解。
+业务应用可以在 `src/main/resources/META-INF/auth-routes/` 下提供 YAML 清单。
+例如报价详情隐藏路由：
+
+```yaml
+schemaVersion: 1
+resourceKey: quotation
+routes:
+  - key: detail
+    title: 报价详情
+    path: /quotations/:id
+    name: QuotationDetail
+    component: management/quotation/editor.vue
+    permission: quotation:detail
+    renderMenu: false
+    sortNo: 20
+    description: 报价单详情及编辑隐藏路由
+```
+
+`resourceKey` 必须对应某个 `@ManagedResource(key = "quotation")`。Starter 会在
+标准资源同步完成后创建子 `MENU`，自动维护
+`managed_key = route:quotation:detail` 和对应的 `parent_id`。
+
+第三方应用及其依赖 JAR 中的 `META-INF/auth-routes/*.yml`、`*.yaml` 都会被扫描。
+清单中的 `key`、`title`、`path`、`name`、`component` 和 `permission` 均为
+必填项；重复的管理键、权限编码或路由名称会令应用启动失败，避免错误数据进入
+`sys_permission`。
+
+在 `sync` 模式下，YAML 是自定义路由结构字段的配置源，修改后会在下次启动时
+同步。若数据库中已有相同 `permission` 且 `managed_key` 为空的手工记录，
+Starter 会原地接管该记录，不会重复插入，并保留其 `status`。`validate` 模式
+只校验主资源、自定义路由及权限编码是否存在，不修改数据库。
+
 *   `ProductVM.java` (View Model)
     ```java
     package com.yourcompany.project.vm;

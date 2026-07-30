@@ -6,6 +6,7 @@ import lombok.Getter;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.util.StringUtils;
 
 import java.util.Arrays;
 import java.util.Collection;
@@ -68,7 +69,7 @@ public class SimpleUser implements UserDetails {
         Set<String> allPermissions = effectivePermissions.stream()
                 .filter(permission -> !Boolean.FALSE.equals(permission.getStatus()))
                 .map(SysPermission::getPermission)
-                .filter(java.util.Objects::nonNull)
+                .filter(StringUtils::hasText)
                 .collect(Collectors.toSet());
 
         // 角色标识

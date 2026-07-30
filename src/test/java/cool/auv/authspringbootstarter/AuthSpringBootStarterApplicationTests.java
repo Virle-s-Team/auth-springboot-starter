@@ -6,6 +6,7 @@ import cool.auv.authspringbootstarter.entity.SysPermission;
 import cool.auv.authspringbootstarter.entity.SysRole;
 import cool.auv.authspringbootstarter.entity.SysUser;
 import cool.auv.authspringbootstarter.service.AdminAccountInitializer;
+import cool.auv.authspringbootstarter.service.AuthManagedRouteInitializer;
 import cool.auv.authspringbootstarter.service.AuthPermissionInitializer;
 import cool.auv.authspringbootstarter.service.ManagedResourceManifest;
 import cool.auv.authspringbootstarter.service.PermissionManifestLoader;
@@ -46,6 +47,9 @@ class AuthSpringBootStarterApplicationTests {
 
     @Autowired
     private AuthPermissionInitializer authPermissionInitializer;
+
+    @Autowired
+    private AuthManagedRouteInitializer authManagedRouteInitializer;
 
     @Autowired
     private AdminAccountInitializer adminAccountInitializer;
@@ -172,6 +176,57 @@ class AuthSpringBootStarterApplicationTests {
                         """, Long.class)
                 .getSingleResult();
         assertThat(emptyDirectories).isZero();
+    }
+
+    @Test
+    @Transactional
+    void initializesCustomQuotationDetailRouteIdempotently() {
+        authManagedRouteInitializer.initialize(Mode.SYNC);
+        authManagedRouteInitializer.initialize(Mode.SYNC);
+
+        SysPermission detail = entityManager.createQuery("""
+                        select permission
+                        from SysPermission permission
+                        where permission.managedKey = 'route:quotation:detail'
+                        """, SysPermission.class)
+                .getSingleResult();
+
+        assertThat(detail.getTitle()).isEqualTo("报价详情");
+        assertThat(detail.getName()).isEqualTo("QuotationDetail");
+        assertThat(detail.getPath()).isEqualTo("/quotations/:id");
+        assertThat(detail.getComponent())
+                .isEqualTo("management/quotation/editor.vue");
+        assertThat(detail.getPermission()).isEqualTo("quotation:detail");
+        assertThat(detail.getMenuType()).isEqualTo("MENU");
+        assertThat(detail.getRenderMenu()).isFalse();
+        assertThat(detail.getSortNo()).isEqualTo(20);
+        assertThat(detail.getStatus()).isTrue();
+        assertThat(detail.getParent().getManagedKey())
+                .isEqualTo("resource:quotation");
+
+        Long routeCount = entityManager.createQuery("""
+                        select count(permission)
+                        from SysPermission permission
+                        where permission.managedKey = 'route:quotation:detail'
+                        """, Long.class)
+                .getSingleResult();
+        assertThat(routeCount).isOne();
+
+        Long originalId = detail.getId();
+        detail.setManagedKey(null);
+        entityManager.flush();
+        authManagedRouteInitializer.initialize(Mode.SYNC);
+        entityManager.clear();
+
+        SysPermission adopted = entityManager.createQuery("""
+                        select permission
+                        from SysPermission permission
+                        where permission.managedKey = 'route:quotation:detail'
+                        """, SysPermission.class)
+                .getSingleResult();
+        assertThat(adopted.getId()).isEqualTo(originalId);
+
+        authManagedRouteInitializer.initialize(Mode.VALIDATE);
     }
 
     @Test

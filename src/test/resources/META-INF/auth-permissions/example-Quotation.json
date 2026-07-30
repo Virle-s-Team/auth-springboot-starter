@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "source": "example.Quotation",
+  "key": "quotation",
+  "title": "报价管理",
+  "path": "/quotations",
+  "name": "Quotation",
+  "component": "management/quotation/index.vue",
+  "icon": "i-heroicons-solid:document-text",
+  "renderMenu": true,
+  "sortNo": 10,
+  "parentKey": "business",
+  "parentTitle": "业务管理",
+  "parentPath": "/business",
+  "parentIcon": "i-heroicons-solid:squares-2x2",
+  "permissionPrefix": "quotation",
+  "operations": ["view", "add", "edit", "delete"]
+}

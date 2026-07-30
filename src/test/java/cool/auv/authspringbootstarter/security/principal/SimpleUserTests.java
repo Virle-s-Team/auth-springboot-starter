@@ -36,6 +36,18 @@ class SimpleUserTests {
                 .containsExactly("ALLOCATION_MANAGER");
     }
 
+    @Test
+    void ignoresBlankPermissionCodesWhenCreatingAuthorities() {
+        SysUser user = new SysUser()
+                .setPermissionSet(Set.of(permission(5L, "   ", true)))
+                .setRoleSet(Set.of());
+
+        SimpleUser simpleUser = SimpleUser.fromSysUser(user);
+
+        assertThat(simpleUser.getPermissions()).isEmpty();
+        assertThat(simpleUser.getAuthorities()).isEmpty();
+    }
+
     private SysPermission permission(Long id, String code, Boolean status) {
         return new SysPermission()
                 .setId(id)
