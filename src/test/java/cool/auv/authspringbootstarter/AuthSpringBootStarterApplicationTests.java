@@ -336,7 +336,7 @@ class AuthSpringBootStarterApplicationTests {
         ));
 
         assertThat(saved.getId()).isNotNull();
-        assertThat(crudEngine.findById(SysPermission.class, saved.getId()).getTitle())
+        assertThat(crudEngine.findById(SysPermission.class, saved.getId()).orElseThrow().getTitle())
                 .isEqualTo("Relatic dependency chain");
         crudEngine.deleteById(SysPermission.class, saved.getId());
     }
