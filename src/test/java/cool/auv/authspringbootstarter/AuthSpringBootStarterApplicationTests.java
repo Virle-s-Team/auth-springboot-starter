@@ -13,6 +13,7 @@ import cool.auv.authspringbootstarter.service.PermissionManifestLoader;
 import cool.auv.authspringbootstarter.service.SysUserService;
 import cool.auv.authspringbootstarter.vm.LoginVM;
 import cool.auv.authspringbootstarter.vm.SysRoleVM;
+import cool.auv.authspringbootstarter.vm.SysUserVM;
 import cool.auv.authspringbootstarter.vm.SysUserUpdateVM;
 import com.wusemao.relatic.engine.CrudEngine;
 import jakarta.persistence.EntityManager;
@@ -372,6 +373,29 @@ class AuthSpringBootStarterApplicationTests {
         LoginVM login = new LoginVM();
         login.setUsername("relatic-user");
         login.setPassword("secret-123");
+        assertThat(sysUserService.login(login)).isNotBlank();
+    }
+
+    @Test
+    @Transactional
+    void genericSaveAssignsEncodedDefaultPassword() throws Exception {
+        TenantContext.setTenantId("test-tenant");
+
+        SysUserVM userVM = new SysUserVM();
+        userVM.setUsername("default-password-user");
+        userVM.setRealName("Default Password User");
+
+        sysUserService.save(userVM);
+
+        SysUser saved = crudEngine.findOne(SysUser.class,
+                        (root, query, cb) -> cb.equal(root.get("username"), "default-password-user"))
+                .orElseThrow();
+        assertThat(saved.getPassword()).isNotEqualTo("123456");
+        assertThat(new BCryptPasswordEncoder().matches("123456", saved.getPassword())).isTrue();
+
+        LoginVM login = new LoginVM();
+        login.setUsername("default-password-user");
+        login.setPassword("123456");
         assertThat(sysUserService.login(login)).isNotBlank();
     }
 

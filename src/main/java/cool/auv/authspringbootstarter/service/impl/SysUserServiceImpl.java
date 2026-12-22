@@ -253,6 +253,26 @@ public class SysUserServiceImpl extends AbstractAutoService<SysUser, Long, SysUs
         crud.save(data);
     }
 
+    /**
+     * 通用 CRUD 新增接口（POST /api/v1/sys-user）走的是 SysUserVM，
+     * 其中不包含 password 字段，因此这里统一补齐加密后的初始密码。
+     */
+    @Override
+    @Transactional
+    public SysUserVM save(SysUserVM sysUserVM) {
+        Map<String, Object> data = objectMapper.convertValue(
+                sysUserVM, new TypeReference<Map<String, Object>>() {});
+
+        String password = sysUserVM instanceof SysUserUpdateVM updateVM
+                && StringUtils.isNotEmpty(updateVM.getPassword())
+                ? updateVM.getPassword()
+                : resetPassword;
+        data.put("password", passwordEncoder.encode(password));
+
+        SysUser saved = crud.save(data);
+        return mapstruct.entityToVM(saved);
+    }
+
     @Override
     @Transactional
     public void update(SysUserUpdateVM sysUserVM) {
